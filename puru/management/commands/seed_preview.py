@@ -1,16 +1,16 @@
 import math
 import os
 import secrets
-from datetime import timedelta
 from io import BytesIO
 from PIL import Image, ImageDraw
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
-from puru.models import Asset, Enrollment, Event, Page, Profile, Sticker, Variant, claim_digest
+from puru.models import Asset, Page, Profile, Sticker, Variant, claim_digest
 
 
 def art(shape, colour):
@@ -31,7 +31,7 @@ def art(shape, colour):
 
 
 class Command(BaseCommand):
-    help = "Create an explicitly labelled local sample event and two sticker designs on an empty site."
+    help = "Create local demo accounts, two judge plans and two sticker designs on an empty site."
 
     @transaction.atomic
     def handle(self, **options):
@@ -57,11 +57,7 @@ class Command(BaseCommand):
         claimed = Sticker.objects.create(variant=variants[0], owner=mia, batch="Sample", claimed_at=now)
         code = secrets.token_urlsafe(16)
         new = Sticker.objects.create(variant=variants[1], batch="Sample", claim_hash=claim_digest(code))
-        event = Event.objects.create(host=mia, title="Puru meetup · sample event", venue="Demo venue",
-                                     starts_at=now-timedelta(hours=1), ends_at=now+timedelta(days=1),
-                                     description="Try a sticker tap with two sample members.", published=True)
-        for username in ("sam-demo", "mia-demo"):
-            Enrollment.objects.create(member=accounts[username], event=event)
+        call_command("prepare_judge_demo", stdout=self.stdout)
         Page.objects.create(slug="sticker-guide", title="How to use your sticker", published=True,
                             body="Tap a new sticker with your phone, sign in and enter the code from its packaging. "
                                  "When another member taps your sticker, they see the fields you choose in My Puru.")

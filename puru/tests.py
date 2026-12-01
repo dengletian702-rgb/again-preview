@@ -1,9 +1,32 @@
 from datetime import timedelta
+from io import StringIO
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from .models import Asset, Encounter, Enrollment, Event, Page, PreviewBlock, Profile, Sticker, Variant, claim_digest
+
+
+class JudgeDemoTest(TestCase):
+    def test_upgrade_preserves_event_link_and_rerun_preserves_booking(self):
+        sam = get_user_model().objects.create_user("sam-demo")
+        mia = get_user_model().objects.create_user("mia-demo")
+        beach = Event.objects.create(host=mia, title="Puru meetup · sample event",
+                                     venue="Demo venue", starts_at=timezone.now())
+        call_command("prepare_judge_demo", stdout=StringIO())
+        beach.refresh_from_db()
+        self.assertEqual(beach.title, "New Brighton beach clean-up")
+        self.assertLess(beach.ends_at, timezone.now())
+        self.assertEqual(set(beach.enrollment_set.filter(attended=True).values_list("member_id", flat=True)),
+                         {sam.pk, mia.pk})
+        planting = Event.objects.get(title="Port Hills native planting")
+        self.assertGreater(planting.starts_at, timezone.now())
+        self.assertEqual(list(planting.enrollment_set.values_list("member_id", flat=True)), [sam.pk])
+        Enrollment.objects.create(event=planting, member=mia)
+        call_command("prepare_judge_demo", stdout=StringIO())
+        self.assertEqual(Event.objects.count(), 2)
+        self.assertEqual(planting.enrollment_set.count(), 2)
 
 
 class PuruFlow(TestCase):

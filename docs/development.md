@@ -18,6 +18,17 @@ python manage.py runserver --insecure 127.0.0.1:8766
 
 已有环境启动时执行 `migrate` 和 `runserver` 即可。`seed_preview` 只适用于空账号库，`import_preview_plans` 按原活动标识补缺，可以重复执行。要从零验证一遍，可在新终端先执行 `export PURU_DATA="$(mktemp -d)"`，再从迁移步骤开始。这个变量应在同一次验证的所有命令中保持一致。
 
+## 评委演示环境
+
+从空库运行 `seed_preview` 会同时准备两场环保活动。已有旧版演示账号的环境执行一次 `python manage.py prepare_judge_demo`，原示例聚会会沿用同一个活动链接。活动列表里的八场原型活动独立保留。
+
+| 场次 | 初始时间（新西兰）与成员 |
+| --- | --- |
+| New Brighton beach clean-up · New Brighton Pier | 初始化前一天 9:00–11:00。Mia 主持，Sam 和 Mia 均已确认到场。 |
+| Port Hills native planting · Victoria Park, Summit Road | 初始化后的第一个周日 10:00–12:00，容量 6。起点只有 Sam 报名。 |
+
+从 `/login/?next=/me/` 分别登录两台设备，按[试玩手册](judge-playbook.html)第 1 页操作。[打印版](judge-playbook.pdf)和[路演讲稿](judge-pitch.md)使用同一组场次。重复执行准备命令会保留原日期、扫码记录、互选、已发邀请和报名。如果种植场次已过去或已有账号玩过，另一轮可在新的 `PURU_DATA` 目录按上面的空库流程初始化，并配置手机能访问的二维码根地址。
+
 ## 从页面找到实现
 
 | 要改的功能 | 页面或入口 | 首先查看 |

@@ -1,6 +1,8 @@
 (async () => {
   const page = location.pathname.split("/").pop().replace(".html", "") || "index";
   const language = () => (document.documentElement.lang || "en").toLowerCase().split("-")[0];
+  const labelColumn = () => Math.max(0, ["en", "zh", "ja", "ko", "es"].indexOf(language()));
+  const signInLabels = ["Sign in", "登录", "ログイン", "로그인", "Iniciar sesión"];
   const main = document.querySelector("main");
   if (!main) return;
 
@@ -16,6 +18,7 @@
   menu.className = "puru-member-menu";
   const summary = document.createElement("summary");
   const links = document.createElement("div");
+  let data;
   menu.append(summary, links);
   if (header) header.insertBefore(menu, header.querySelector(".lang"));
   const stylesheet = document.createElement("link");
@@ -23,8 +26,8 @@
   stylesheet.href = "/static/puru/preview-nav.css";
   document.head.append(stylesheet);
   function labelMembers() {
-    const col = Math.max(0, ["en", "zh", "ja", "ko", "es"].indexOf(language()));
-    summary.textContent = ["My space", "我的", "マイページ", "내 공간", "Mi espacio"][col];
+    const col = labelColumn();
+    summary.textContent = data?.username || signInLabels[col];
     for (const [path, ...labels] of memberLinks) {
       for (const target of [links, mobile].filter(Boolean)) {
         let a = target.querySelector('a[href="' + path + '"]');
@@ -78,7 +81,6 @@
                     (category !== "all" && categories[category] !== plan.category);
     }
   }
-  let data;
   let lang;
   let editing = false;
   const planElements = "article[data-id], .pin[data-id], [data-join]";
@@ -134,6 +136,31 @@
     const response = await fetch("/app/preview/" + page + "/?lang=" + encodeURIComponent(requested));
     if (!response.ok || requested !== language()) return;
     data = await response.json();
+    const col = labelColumn();
+    for (const target of [links, mobile].filter(Boolean)) {
+      target.querySelector("[data-account-action]")?.remove();
+      let action;
+      if (data.member) {
+        action = document.createElement("form");
+        action.method = "post";
+        action.action = "/logout/";
+        const token = document.createElement("input");
+        token.type = "hidden";
+        token.name = "csrfmiddlewaretoken";
+        token.value = data.csrf;
+        const button = document.createElement("button");
+        button.type = "submit";
+        const signOut = ["Sign out", "退出登录", "ログアウト", "로그아웃", "Cerrar sesión"][col];
+        button.textContent = signOut + " · " + data.username;
+        action.append(token, button);
+      } else {
+        action = document.createElement("a");
+        action.href = "/login/?next=/me/";
+        action.textContent = signInLabels[col];
+      }
+      action.dataset.accountAction = "";
+      target.prepend(action);
+    }
     if (page === "index") {
       main.querySelector(".puru-invitations")?.remove();
       if (data.invitations.length) {

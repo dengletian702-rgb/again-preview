@@ -6,7 +6,7 @@
 <header class="site-head"><nav class="wrap" aria-label="Main">
 <a class="wordmark" href="/" aria-label="Purupurugo, home"><span class="puru-logo" aria-hidden="true"><i></i><i></i></span>Purupurugo</a>
 <div class="primary"><a href="/plans.html">Plans</a><a href="/how.html">How it works</a><a href="/puru.html">Puru</a><a href="/about.html">About us</a></div>
-<details class="account-menu"><summary>My space</summary><div><span class="mobile-main"><a href="/plans.html">Plans</a><a href="/how.html">How it works</a><a href="/puru.html">Puru stickers</a><a href="/about.html">About us</a></span>
+<details class="account-menu"><summary>{% if user.is_authenticated %}{{ user.get_username }}{% else %}My space · Sign in{% endif %}</summary><div><span class="mobile-main"><a href="/plans.html">Plans</a><a href="/how.html">How it works</a><a href="/puru.html">Puru stickers</a><a href="/about.html">About us</a></span>
 <a href="{% url 'itinerary' %}">My plans</a><a href="{% url 'calendar' %}">Calendar</a><a href="{% url 'wall' %}">Footprints</a><a href="{% url 'me' %}">My Puru</a>
 {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Sign out</button></form>{% else %}<a href="{% url 'login' %}">Sign in</a>{% endif %}</div></details>
 </nav></header>

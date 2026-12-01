@@ -48,7 +48,10 @@ class ProfileForm(forms.ModelForm):
 @never_cache
 def me(request):
     profile, _ = Profile.objects.get_or_create(user=request.user, defaults={"nickname": request.user.username})
-    form = ProfileForm(request.POST if request.method == "POST" else None, request.FILES, instance=profile)
+    if request.method == "POST":
+        form = ProfileForm(request.POST, request.FILES, instance=profile)
+    else:
+        form = ProfileForm(instance=profile)
     if request.method == "POST" and form.is_valid():
         if portrait := form.cleaned_data["portrait"]:
             profile.avatar = Asset.objects.create(title=f"Member {profile.pk} avatar", image=portrait)
@@ -248,5 +251,6 @@ def preview_data(request, page):
             incoming.append({"sender": str(getattr(inv.sender,"profile","A member")), "title": inv.event.title,
                              "starts": inv.event.starts_at.isoformat(), "url": reverse("itinerary") + "#invitations"})
     return JsonResponse({"invitations": incoming, "plans": plans, "blocks": resources, "member": request.user.is_authenticated,
+                         "username": request.user.get_username(),
                          "csrf": get_token(request) if request.user.is_authenticated else None,
                          "editor": request.user.is_staff and request.user.has_perm("puru.add_previewblock")})
