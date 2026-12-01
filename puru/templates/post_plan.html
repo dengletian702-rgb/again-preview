@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block main %}<a href="/plans.html">← Plans</a><h1>Post a plan<span class="dot">.</span></h1><form class="sheet" method="post">{% csrf_token %}{{ form.as_p }}<button>Publish plan</button></form>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}My plans · Purupurugo{% endblock %}
+{% block main %}{% include "member_nav.html" with active="plans" %}<h1>My plans<span class="dot">.</span></h1>
+<div class="section-heading"><h2>Coming up</h2><a class="text-link" href="/plans.html">Find a plan ↗</a></div>
+{% for item in upcoming %}{% include "plan_row.html" %}{% empty %}<p class="empty">Your next plan will appear here when you join.</p>{% endfor %}
+<h2>Earlier plans</h2>{% for item in earlier %}{% include "plan_row.html" %}{% empty %}<p class="muted">No earlier plans yet.</p>{% endfor %}{% endblock %}

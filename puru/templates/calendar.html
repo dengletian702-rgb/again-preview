@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}My calendar · Purupurugo{% endblock %}
+{% block main %}{% include "member_nav.html" with active="calendar" %}<h1>My calendar<span class="dot blue">.</span></h1>
+<div class="section-heading"><h2>{{ month|date:"F Y" }}</h2><nav class="months" aria-label="Choose month"><a href="?month={{ before|date:'Y-m' }}" aria-label="Previous month">←</a><a href="{% url 'calendar' %}">Today</a><a href="?month={{ after|date:'Y-m' }}" aria-label="Next month">→</a></nav></div>
+<table class="month"><caption class="sr">{{ month|date:"F Y" }} plans</caption><thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+<tbody>{% for week in weeks %}<tr>{% for day,events in week %}<td {% if day.month != month.month %}class="outside"{% endif %}><time {% if day == today %}aria-current="date"{% endif %}>{{ day.day }}</time>{% for item in events %}<a href="{% url 'event' item.pk %}">{{ item.title }}</a>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>{% endblock %}

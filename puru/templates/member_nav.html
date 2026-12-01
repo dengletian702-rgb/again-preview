@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="My space">
+<a href="{% url 'itinerary' %}" {% if active == 'plans' %}aria-current="page"{% endif %}>My plans</a>
+<a href="{% url 'calendar' %}" {% if active == 'calendar' %}aria-current="page"{% endif %}>Calendar</a>
+<a href="{% url 'wall' %}" {% if active == 'wall' %}aria-current="page"{% endif %}>Footprints</a>
+<a href="{% url 'me' %}" {% if active == 'stickers' %}aria-current="page"{% endif %}>My Puru</a></nav>

@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}My footprints · Purupurugo{% endblock %}
+{% block main %}
+{% include "member_nav.html" with active="wall" %}
+<h1>My footprints<span class="dot">.</span></h1>
+<p class="muted">Your private wall of photos and ticket stubs.</p>
+
+<section class="board" aria-label="Photo wall">
+  {% if pins %}
+  <div class="pinned-prints">
+    {% for pin in pins %}
+    <article class="ticket personal-print">
+      {% if pin.photo %}<img class="print" src="{% url 'pin_photo' pin.pk %}" alt="{{ pin.event.title }} memory">{% endif %}
+      <time>{{ pin.event.starts_at|date:"d M Y" }}</time>
+      <h2>{{ pin.event.title }}</h2><p>{{ pin.event.venue }}</p>
+      {% if pin.caption %}<p class="hand">{{ pin.caption }}</p>{% endif %}
+      {% if pin.companions.all %}<p>With {% for person in pin.companions.all %}{{ person.profile.nickname|default:"a participant" }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <div class="ticket-actions"><a href="{% url 'pin' pin.event_id %}">Edit memory</a><a href="{% url 'post_plan' %}?again={{ pin.pk }}">Go again ↗</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="sample-collection" aria-labelledby="sample-prints">
+    <h2 id="sample-prints">Christchurch sample prints</h2>
+    <div class="pinned-prints">
+      <figure class="ticket sample-print">
+        <img class="print" src="{% static 'puru/wall/hills.webp' %}" width="640" height="480" alt="Two walkers on a tussock ridge above the harbour">
+        <figcaption>Port Hills</figcaption>
+      </figure>
+      <figure class="ticket sample-print">
+        <img class="print" src="{% static 'puru/wall/market.webp' %}" width="640" height="480" alt="Flat whites and a pastry at an outdoor market">
+        <figcaption>Saturday market</figcaption>
+      </figure>
+      <figure class="ticket sample-print">
+        <img class="print" src="{% static 'puru/wall/coast.webp' %}" width="640" height="480" alt="Small waves rolling onto the beach beside dark volcanic rock">
+        <figcaption>Sumner Beach</figcaption>
+      </figure>
+    </div>
+  </section>
+</section>
+<p class="wall-credit">Sample photographs are AI-generated.</p>
+
+{% if eligible %}<h2>Pin a memory</h2>
+{% for item in eligible %}<a class="plan-row" href="{% url 'pin' item.pk %}">{{ item.title }} · {{ item.starts_at|date:"d M" }} <b>＋</b></a>{% endfor %}
+{% elif not pins %}<p>After a plan starts, open it in <a href="{% url 'itinerary' %}">My plans</a> to pin your own photo or a few words.</p>{% endif %}
+{% endblock %}
