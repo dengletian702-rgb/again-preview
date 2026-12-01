@@ -86,6 +86,7 @@ class Enrollment(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE)
     member = models.ForeignKey(User, on_delete=models.CASCADE)
     joined_at = models.DateTimeField(auto_now_add=True)
+    attended = models.BooleanField(default=False)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["event", "member"], name="one_event_member")]
@@ -146,3 +147,38 @@ class MemoryPin(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["owner", "event"], name="one_personal_event_pin")]
+
+
+class MemberCard(models.Model):
+    profile = models.OneToOneField(Profile, on_delete=models.CASCADE)
+    public_token = models.CharField(max_length=64, unique=True, default=token, editable=False)
+
+
+class AgainChoice(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE)
+    actor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    subject = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event", "actor", "subject"], name="one_again_choice"),
+            models.CheckConstraint(condition=~Q(actor=F("subject")), name="again_other_person"),
+        ]
+
+
+class Invitation(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Invited"
+        JOINED = "joined", "Joined"
+        DECLINED = "declined", "Declined"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE)
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event", "sender", "recipient"], name="one_plan_invitation"),
+            models.CheckConstraint(condition=~Q(sender=F("recipient")), name="invite_other_person"),
+        ]

@@ -5,3 +5,6 @@
 .puru-live-plan[hidden],article.pc[hidden],.pin[hidden],.stack .av[hidden]{display:none!important}
 .puru-live-plan .in{display:grid;align-content:end;min-height:11rem}.puru-live-plan .join{margin-left:auto}
 @media(max-width:560px){.puru-member-menu{display:none}}
+
+.puru-invitations{padding:1rem max(5vw,1rem);background:#f3edff;color:#301653}
+.puru-invitations a{display:block;color:inherit;font-weight:700;text-decoration:underline}

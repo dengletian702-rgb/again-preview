@@ -98,3 +98,6 @@ label{display:block;font-weight:650}input:not([type=checkbox]),textarea,select{m
 
 .mobile-main{display:none}.selected-cover{margin:1.4rem 0}.selected-cover figcaption{margin-top:.4rem;font-size:.76rem;color:#595960}
 @media(max-width:700px){.mobile-main{display:block;border-bottom:1px solid var(--puru-line);margin-bottom:.35rem}}
+.member-qr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;border:1px solid var(--puru-line);border-radius:22px;padding:1.4rem;max-width:48rem}
+.member-qr h2{margin:.3rem 0}.member-qr p{max-width:32ch}.member-qr img{display:block;width:min(220px,100%);height:auto;image-rendering:pixelated}
+.attendance{margin-top:2rem}.attendance label{display:block}.invitation{margin:.8rem 0}

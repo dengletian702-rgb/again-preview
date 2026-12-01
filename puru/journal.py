@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from PIL import Image, ImageOps
 
+from . import relationships
 from .models import Enrollment, Event, MemoryPin
 
 
@@ -28,7 +29,9 @@ def itinerary(request):
     now = timezone.now()
     plans = joined_plans(request.user)
     return render(request, "itinerary.html", {"upcoming": plans.filter(starts_at__gte=now),
-                                             "earlier": plans.filter(starts_at__lt=now).reverse()})
+                                             "earlier": plans.filter(starts_at__lt=now).reverse(),
+                                             "incoming": relationships.inbox(request.user),
+                                             "sent": relationships.outgoing(request.user), "friends": relationships.matches_for(request.user)})
 
 
 @login_required

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import path
-from . import journal, views
+from . import cards, journal, relationships, views
 
 urlpatterns = [
     path("", views.preview),
@@ -18,6 +18,14 @@ urlpatterns = [
     path("my/footprints/<int:pk>/photo/", journal.pin_photo, name="pin_photo"),
     path("events/<int:pk>/pin/", journal.pin_event, name="pin"),
     path("events/new/", journal.post_plan, name="post_plan"),
+    path("events/<int:pk>/attendance/", relationships.confirm_attendance, name="confirm_attendance"),
+    path("events/<int:pk>/again/<int:member_pk>/", relationships.choose_again, name="choose_again"),
+    path("events/<int:pk>/invite/", relationships.invite, name="invite"),
+    path("my/invitations/<int:invitation_pk>/<slug:decision>/", relationships.answer, name="answer_invite"),
+    path("me/qr.png", cards.qr_image, name="qr_image"),
+    path("c/<slug:token>/", cards.public_card, name="member_card"),
+    path("c/<slug:token>/remember/", cards.remember, name="remember_card"),
+    path("c/<slug:token>/avatar/", views.card_avatar, name="card_avatar"),
     path("me/", views.me, name="me"),
     path("t/<slug:token>/", views.tag, name="tag"),
     path("t/<slug:token>/claim/", views.claim, name="claim"),

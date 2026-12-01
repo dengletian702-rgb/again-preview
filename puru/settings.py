@@ -46,3 +46,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
+
+# A phone scanning a code shown on a desktop needs the phone-facing origin.
+origin_file = DATA / "public-origin.txt"
+PURU_PUBLIC_ORIGIN = os.environ.get("PURU_PUBLIC_ORIGIN", origin_file.read_text().strip() if origin_file.exists() else "").rstrip("/")

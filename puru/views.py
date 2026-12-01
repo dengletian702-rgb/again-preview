@@ -14,11 +14,13 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
-from .models import Asset, Encounter, Enrollment, Event, Page, PreviewBlock, Profile, Sticker, Variant, claim_digest
+from . import cards, relationships
+from .models import AgainChoice, Asset, Encounter, Enrollment, Event, Page, PreviewBlock, Profile, Sticker, Variant, claim_digest
 
 
 def home(request):
     return render(request, "home.html", {"events": Event.objects.filter(published=True).order_by("starts_at"),
+                                        "incoming": relationships.inbox(request.user) if request.user.is_authenticated else [],
                                         "pages": Page.objects.filter(published=True).order_by("title")})
 
 
@@ -74,13 +76,7 @@ def tag(request, token, recorded=False):
         raise Http404
     profile = Profile.objects.filter(user_id=sticker.owner_id).first()
     shared = common_events(request.user, sticker.owner_id) if recorded else []
-    public = {}
-    if profile:
-        if profile.share_name:
-            public["name"] = profile.nickname
-        if profile.share_bio:
-            public["bio"] = profile.bio
-        public["avatar"] = bool(profile.share_avatar and profile.avatar_id)
+    public = cards.display_fields(profile)
     return render(request, "tag.html", {"sticker": sticker, "card": public, "shared": shared, "recorded": recorded})
 
 
@@ -128,13 +124,28 @@ def event_detail(request, pk):
     event = get_object_or_404(Event, published=True, pk=pk)
     enrolled = request.user.is_authenticated and event.enrollment_set.filter(member=request.user).exists()
     people = []
-    if enrolled:
+    now = timezone.now()
+    started = event.starts_at < now
+    finished = bool(event.ends_at and event.ends_at <= now)
+    host_check = started and event.host_id == request.user.pk
+    friends = relationships.matches_for(request.user) if enrolled else Profile.objects.none()
+    if enrolled or host_check:
         marked = set(Encounter.objects.filter(viewer=request.user, subject__enrollment__event=event).values_list("subject_id", flat=True))
-        for entry in event.enrollment_set.select_related("member__profile"):
+        matched = set(friends.values_list("user_id", flat=True))
+        saved = set(AgainChoice.objects.filter(actor=request.user, event=event).values_list("subject_id", flat=True))
+        can_choose = finished and event.enrollment_set.filter(member=request.user, attended=True).exists()
+        for entry in event.enrollment_set.filter(member__is_active=True).select_related("member__profile"):
             profile = getattr(entry.member, "profile", None)
             people.append({"label": profile.nickname if profile else "Participant", "id": entry.member_id,
-                           "marked": entry.member_id in marked, "avatar": bool(profile and profile.avatar_id)})
-    return render(request, "event.html", {"event": event, "enrolled": enrolled, "people": people, "started": event.starts_at <= timezone.now()})
+                           "marked": entry.member_id in marked, "avatar": bool(profile and profile.avatar_id),
+                           "attended": entry.attended, "choose": can_choose and entry.attended and entry.member_id != request.user.pk,
+                           "saved": entry.member_id in saved, "matched": entry.member_id in matched})
+    invitees = friends.exclude(user_id__in=event.enrollment_set.values("member_id")).exclude(
+        user_id__in=event.invitation_set.filter(sender_id=request.user.pk).values("recipient_id")) if enrolled and not started else []
+    return render(request, "event.html", {"event": event, "enrolled": enrolled, "people": people,
+                  "started": started, "host_check": host_check, "finished": finished, "invitees": invitees,
+                  "sent": relationships.outgoing(request.user).filter(event=event) if enrolled else []})
+
 
 
 @login_required
@@ -142,10 +153,8 @@ def event_detail(request, pk):
 @transaction.atomic
 def join(request, pk):
     event = get_object_or_404(Event, published=True, pk=pk)
-    if not event.enrollment_set.filter(member=request.user).exists():
-        if (event.ends_at or event.starts_at) <= timezone.now() or event.enrollment_set.count() >= event.capacity:
-            return render(request, "notice.html", {"notice": "Registration has closed."}, status=409)
-        Enrollment.objects.create(event=event, member=request.user)
+    if not relationships.enroll(event, request.user):
+        return relationships.conflict(request, "Registration has closed.")
     return redirect("event", pk=pk)
 
 
@@ -180,6 +189,14 @@ def image_response(asset):
         raise Http404
     stream.seek(0)
     return FileResponse(stream, content_type=mime)
+
+
+@never_cache
+def card_avatar(request, token):
+    profile = cards.member_card(token).profile
+    if not profile.share_avatar:
+        raise Http404
+    return image_response(profile.avatar)
 
 
 @never_cache
@@ -225,6 +242,11 @@ def preview_data(request, page):
                                     "joined": event.pk in joined_ids, "joinUrl": reverse("join", args=[event.pk]), "going": event.going,
                                     "starts": event.starts_at.isoformat(), "capacity": event.capacity,
                                     "image": reverse("art", args=("event",event.pk)) if event.cover_id else ""}
-    return JsonResponse({"plans": plans, "blocks": resources, "member": request.user.is_authenticated,
+    incoming = []
+    if request.user.is_authenticated and page == "index":
+        for inv in relationships.inbox(request.user):
+            incoming.append({"sender": str(getattr(inv.sender,"profile","A member")), "title": inv.event.title,
+                             "starts": inv.event.starts_at.isoformat(), "url": reverse("itinerary") + "#invitations"})
+    return JsonResponse({"invitations": incoming, "plans": plans, "blocks": resources, "member": request.user.is_authenticated,
                          "csrf": get_token(request) if request.user.is_authenticated else None,
                          "editor": request.user.is_staff and request.user.has_perm("puru.add_previewblock")})

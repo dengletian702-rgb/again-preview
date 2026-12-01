@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Puru card · Purupurugo{% endblock %}
+{% block main %}<h1>{{ card.name|default:"Puru card" }}</h1>
+{% if card.avatar %}<img class="portrait" src="{% url 'card_avatar' token %}" alt="Profile avatar">{% endif %}
+{% if card.bio %}<p>{{ card.bio }}</p>{% endif %}
+{% if sticker %}<img class="sticker" src="{% url 'art' 'variant' sticker.variant_id %}" alt="{{ sticker.variant.artwork.title }}"><p>{{ sticker.variant }}</p>{% endif %}
+{% if self_card %}<a href="{% url 'me' %}">Edit my public details</a>
+{% elif remembered %}<p>Saved. You’ll see this person highlighted at shared events.</p><a href="{% url 'itinerary' %}">My plans</a>
+{% elif user.is_authenticated %}<form id="record" method="post" action="{% url 'remember_card' token %}">{% csrf_token %}<noscript><button>Remember this person</button></noscript></form><script>document.getElementById("record").requestSubmit()</script>
+{% else %}<p><a class="pill" href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in to remember this person</a></p>{% endif %}{% endblock %}

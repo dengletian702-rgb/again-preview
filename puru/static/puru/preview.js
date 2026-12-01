@@ -134,6 +134,24 @@
     const response = await fetch("/app/preview/" + page + "/?lang=" + encodeURIComponent(requested));
     if (!response.ok || requested !== language()) return;
     data = await response.json();
+    if (page === "index") {
+      main.querySelector(".puru-invitations")?.remove();
+      if (data.invitations.length) {
+        const section = document.createElement("section");
+        section.className = "puru-invitations";
+        section.setAttribute("aria-label", "Your invitations");
+        for (const invitation of data.invitations) {
+          const link = document.createElement("a");
+          link.href = invitation.url;
+          const when = new Date(invitation.starts).toLocaleString(requested, {
+            timeZone: "Pacific/Auckland", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+          });
+          link.textContent = invitation.sender + " invited you to " + invitation.title + " · " + when + " →";
+          section.append(link);
+        }
+        main.prepend(section);
+      }
+    }
     lang = requested;
     render();
   }

@@ -140,3 +140,100 @@ class PuruFlow(TestCase):
         self.assertEqual((live["going"],live["joined"],live["extra"]), (1,True,True))
         self.assertContains(self.client.get(reverse("itinerary")), "Local walk")
         self.assertNotContains(self.client.get(reverse("itinerary")), 'href="/manage/"')
+
+    def test_personal_qr_without_sticker_and_private_projection(self):
+        from .models import MemberCard
+        self.client.force_login(self.jo)
+        self.assertContains(self.client.get(reverse("me")), reverse("qr_image"))
+        with self.settings(PURU_PUBLIC_ORIGIN="https://puru.example"):
+            image = self.client.get(reverse("qr_image"))
+            self.assertEqual(image["Content-Type"], "image/png")
+            self.assertTrue(image.content.startswith(b"\x89PNG"))
+            self.assertEqual(self.client.get(reverse("qr_image")).content, image.content)
+        card = MemberCard.objects.get(profile__user=self.jo)
+        profile = card.profile
+        profile.nickname = "Jo-public"
+        profile.bio = "Jo-private"
+        profile.share_name = True
+        profile.save()
+        url = reverse("member_card", args=[card.public_token])
+        self.client.logout()
+        response = self.client.get(url)
+        self.assertContains(response, "Jo-public")
+        self.assertNotContains(response, "Jo-private")
+        self.assertFalse(Encounter.objects.exists())
+        self.client.force_login(self.sam)
+        scan = reverse("remember_card", args=[card.public_token])
+        for _ in range(2):
+            self.assertContains(self.client.post(scan, follow=True), "Saved.")
+        self.assertEqual(Encounter.objects.filter(viewer=self.sam, subject=self.jo).count(), 1)
+
+    def test_two_accounts_mutual_choice_then_real_invitation(self):
+        from .models import AgainChoice, Invitation
+        now = timezone.now()
+        old = Event.objects.create(host=self.mia, title="Gallery", venue="Gallery", published=True,
+                                   starts_at=now-timedelta(hours=2))
+        upcoming = Event.objects.create(host=self.sam, title="Market", venue="Centre", published=True,
+                                        starts_at=now+timedelta(days=7), capacity=2)
+        for user in (self.sam,self.mia,self.jo):
+            Enrollment.objects.create(event=old,member=user)
+        Enrollment.objects.create(event=upcoming,member=self.sam)
+        sam, mia, jo = Client(), Client(), Client()
+        for browser, user in ((sam,self.sam),(mia,self.mia),(jo,self.jo)):
+            browser.force_login(user)
+        choose_mia = reverse("choose_again",args=[old.pk,self.mia.pk])
+        attend = reverse("confirm_attendance", args=[old.pk])
+        self.assertEqual(sam.post(choose_mia).status_code,404)
+        self.assertEqual(sam.post(attend,{"attendee":[self.sam.pk]}).status_code,404)
+        self.assertEqual(mia.post(attend,{"attendee":[self.sam.pk,self.mia.pk]}).status_code,302)
+        self.assertEqual(jo.post(choose_mia).status_code,403)
+        self.assertEqual(sam.post(reverse("choose_again",args=[old.pk,self.jo.pk])).status_code,404)
+        self.assertContains(sam.post(choose_mia,follow=True),"Your private choice is saved")
+        sam.post(choose_mia)
+        self.assertEqual(AgainChoice.objects.count(),1)
+        response = mia.get(reverse("event",args=[old.pk]))
+        self.assertNotContains(response,"Your private choice is saved")
+        self.assertNotContains(response,"Mutual Again")
+        invite_url = reverse("invite",args=[upcoming.pk])
+        self.assertEqual(sam.post(invite_url,{"recipient":self.mia.pk}).status_code,404)
+        mia.post(reverse("choose_again",args=[old.pk,self.sam.pk]))
+        self.assertContains(sam.get(reverse("event",args=[old.pk])),"Mutual Again")
+        for _ in range(2):
+            self.assertEqual(sam.post(invite_url,{"recipient":self.mia.pk}).status_code,302)
+        inv = Invitation.objects.get()
+        self.assertEqual(len(mia.get("/app/preview/index/").json()["invitations"]),1)
+        self.assertContains(mia.get("/app/"),"Accept &amp; join")
+        self.assertNotContains(jo.get("/my/plans/"),"Accept &amp; join")
+        accept = reverse("answer_invite",args=[inv.pk,"accept"])
+        self.assertEqual(jo.post(accept).status_code,404)
+        Enrollment.objects.create(event=upcoming,member=self.jo)
+        self.assertEqual(mia.post(accept).status_code,409)
+        inv.refresh_from_db()
+        self.assertEqual(inv.status,"pending")
+        upcoming.enrollment_set.filter(member=self.jo).delete()
+        for _ in range(2):
+            self.assertEqual(mia.post(accept).status_code,302)
+        self.assertEqual(upcoming.enrollment_set.count(),2)
+        self.assertContains(mia.get(reverse("calendar"),{"month":timezone.localdate(upcoming.starts_at).strftime("%Y-%m")}),"Market")
+        self.assertContains(sam.get(reverse("itinerary")),"Joined")
+        self.assertFalse(mia.get("/app/preview/index/").json()["invitations"])
+
+    def test_choices_in_different_events_stay_private_and_decline_preserves_seats(self):
+        from .models import AgainChoice, Invitation
+        from .relationships import matches_for
+        now = timezone.now()
+        first, second = [Event.objects.create(host=self.sam, title=name, venue="Park",
+                         starts_at=now-timedelta(days=2), ends_at=now-timedelta(days=1),
+                         published=True) for name in ["North walk","South walk"]]
+        AgainChoice.objects.create(actor=self.sam,subject=self.mia,event=first)
+        AgainChoice.objects.create(actor=self.mia,subject=self.sam,event=second)
+        self.assertFalse(matches_for(self.sam).exists())
+        upcoming = Event.objects.create(host=self.sam,title="Coffee",venue="Market",
+                                        starts_at=now+timedelta(days=2),published=True)
+        invite = Invitation.objects.create(event=upcoming,sender=self.sam,recipient=self.mia)
+        self.client.force_login(self.mia)
+        self.assertRedirects(self.client.post(reverse("answer_invite",args=[invite.pk,"decline"])),reverse("itinerary"))
+        self.client.post(reverse("answer_invite",args=[invite.pk,"accept"]))
+        invite.refresh_from_db()
+        self.assertEqual(invite.status,"declined")
+        self.assertFalse(upcoming.enrollment_set.exists())
