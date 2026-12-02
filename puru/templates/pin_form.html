@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block main %}<a href="{% url 'wall' %}">← My footprints</a><h1>Pin a memory<span class="dot">.</span></h1><h2>{{ event.title }}</h2><p>{{ event.starts_at|date:"j F Y" }} · {{ event.venue }}</p><form class="sheet" method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button>Save to my wall</button></form>{% endblock %}

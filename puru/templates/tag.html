@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block main %}<img class="sticker hero" src="{% url 'art' 'variant' sticker.variant_id %}" alt="{{ sticker.variant.artwork.title }}">
+{% if sticker.owner_id %}
+<h1>{{ card.name|default:"Puru sticker" }}</h1>{% if card.avatar %}<img class="portrait" src="{% url 'avatar' sticker.public_token %}" alt="Profile avatar">{% endif %}<p>{{ sticker.variant }}</p>{% if card.bio %}<p>{{ card.bio }}</p>{% endif %}
+{% if recorded %}<p>Tap saved. You’ll see a highlight beside this person in shared event rosters.</p>{% for item in shared %}<p><a href="{% url 'event' item.pk %}">{{ item.title }}</a></p>{% endfor %}
+{% elif user.is_authenticated and user.pk != sticker.owner_id %}<form id="record" method="post" action="{% url 'encounter' sticker.public_token %}">{% csrf_token %}<noscript><button>Record tap</button></noscript></form><script>document.getElementById("record").requestSubmit()</script>
+{% elif not user.is_authenticated %}<a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in to remember this person</a>{% endif %}
+{% else %}<h1>Claim your {{ sticker.variant.shape }} Puru</h1>{% if user.is_authenticated %}<form method="post" action="{% url 'claim' sticker.public_token %}">{% csrf_token %}<label>Code from the packaging <input name="code" autocomplete="off" required maxlength="100"></label><button>Add to my account</button></form>{% else %}<a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in to claim this sticker</a>{% endif %}{% endif %}{% endblock %}

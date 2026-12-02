@@ -1,0 +1,40 @@
+from django.contrib import admin
+from django.contrib.auth import views as auth
+from django.urls import path
+from . import cards, journal, relationships, views
+
+urlpatterns = [
+    path("", views.preview),
+    path("<slug:page>.html", views.preview, name="preview"),
+    path("app/", views.home, name="home"),
+    path("app/preview/<slug:page>/", views.preview_data, name="preview_data"),
+    path("manage/", admin.site.urls),
+    path("login/", auth.LoginView.as_view(template_name="login.html"), name="login"),
+    path("logout/", auth.LogoutView.as_view(), name="logout"),
+    path("register/", views.register, name="register"),
+    path("my/plans/", journal.itinerary, name="itinerary"),
+    path("my/calendar/", journal.calendar_month, name="calendar"),
+    path("my/footprints/", journal.wall, name="wall"),
+    path("my/footprints/<int:pk>/photo/", journal.pin_photo, name="pin_photo"),
+    path("events/<int:pk>/pin/", journal.pin_event, name="pin"),
+    path("events/new/", journal.post_plan, name="post_plan"),
+    path("events/<int:pk>/attendance/", relationships.confirm_attendance, name="confirm_attendance"),
+    path("events/<int:pk>/again/<int:member_pk>/", relationships.choose_again, name="choose_again"),
+    path("events/<int:pk>/invite/", relationships.invite, name="invite"),
+    path("my/invitations/<int:invitation_pk>/<slug:decision>/", relationships.answer, name="answer_invite"),
+    path("me/qr.png", cards.qr_image, name="qr_image"),
+    path("c/<slug:token>/", cards.public_card, name="member_card"),
+    path("c/<slug:token>/remember/", cards.remember, name="remember_card"),
+    path("c/<slug:token>/avatar/", views.card_avatar, name="card_avatar"),
+    path("me/", views.me, name="me"),
+    path("t/<slug:token>/", views.tag, name="tag"),
+    path("t/<slug:token>/claim/", views.claim, name="claim"),
+    path("t/<slug:token>/tap/", views.encounter, name="encounter"),
+    path("t/<slug:token>/card/", views.tag_done, name="tag_done"),
+    path("events/<int:pk>/", views.event_detail, name="event"),
+    path("events/<int:pk>/join/", views.join, name="join"),
+    path("p/<slug:language>/<slug:slug>/", views.content_page, name="page"),
+    path("art/<slug:kind>/<int:pk>/", views.artwork, name="art"),
+    path("t/<slug:token>/avatar/", views.public_avatar, name="avatar"),
+    path("events/<int:pk>/avatar/<int:member_pk>/", views.roster_avatar, name="roster_avatar"),
+]

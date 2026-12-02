@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}{% load static %}
+{% block title %}{{ title }} · Purupurugo management{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'puru/brand.css' %}"><link rel="stylesheet" href="{% static 'puru/admin.css' %}">{% endblock %}
+{% block branding %}<div id="site-name"><a class="wordmark" href="{% url 'admin:index' %}"><span class="puru-logo" aria-hidden="true"><i></i><i></i></span>Purupurugo</a><span class="management">Management</span></div>{% endblock %}
+{% block nav-global %}{% if perms.puru.add_previewblock %}<a class="editor-link" href="/?edit=1">Edit site content</a>{% endif %}{% endblock %}
